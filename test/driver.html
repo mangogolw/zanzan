@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>攒攒 自动化测试驱动</title>
+<style>body{font-family:Menlo,monospace;font-size:13px;padding:12px;background:#111;color:#ddd}pre{white-space:pre-wrap}</style>
+</head>
+<body>
+<pre id="results">running...</pre>
+<iframe id="app" src="/index.html?test=1" style="width:430px;height:80px;border:1px solid #444"></iframe>
+<script>
+/* 攒攒逻辑测试驱动：iframe 加载 app（?test=1 暴露 ZZTest 钩子），
+   通过应用自身动作函数驱动打卡/兑换/面板/编辑，断言余额与状态流转。 */
+const results = [];
+const pad2 = n => String(n).padStart(2, '0');
+const dk = offset => { const d = new Date(); d.setDate(d.getDate() - offset); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+function assert(name, cond, detail) {
+  results.push((cond ? 'PASS' : 'FAIL') + ' | ' + name + (detail != null ? ' | ' + detail : ''));
+}
+const frame = document.getElementById('app');
+let phase = 0;
+frame.addEventListener('load', function () {
+  if (phase === 0) { phase = 1; frame.contentWindow.localStorage.removeItem('zanzan.v1'); frame.src = '/index.html?test=1&x=1'; }
+  else if (phase === 1) { phase = 2; runTests(); }
+  else if (phase === 3) { phase = 4; assertReset(); finish(); }
+});
+
+function runTests() {
+  try { runTestsInner(); } catch (e) { results.push('ERROR | runTests 异常 | ' + (e && e.stack || e)); finish(); }
+}
+function runTestsInner() {
+  const W = frame.contentWindow;
+  const Z = W.ZZTest;
+  if (!Z) { assert('ZZTest 钩子存在', false, '未取到 window.ZZTest'); finish(); return; }
+  const L = () => { try { return JSON.parse(W.localStorage.getItem('zanzan.v1')); } catch (e) { return null; } };
+  const inp = () => frame.contentDocument.querySelector('#panelAmount');
+  const marksOf = key => ((Z.state().days[key] || {}).marks) || {};
+
+  /* A. 固定打卡加减币 */
+  assert('初始余额为 0', Z.balance() === 0, Z.balance());
+  Z.toggleFixed(Z.findItem('read'), 'done');
+  assert('阅读 ✓ 得 +2', Z.balance() === 2, Z.balance());
+  Z.toggleFixed(Z.findItem('read'), 'done');
+  assert('再点 ✓ 取消，余额回 0', Z.balance() === 0, Z.balance());
+  Z.toggleFixed(Z.findItem('sport'), 'done');
+  assert('运动 ✓ 得 +3', Z.balance() === 3, Z.balance());
+  Z.toggleFixed(Z.findItem('sport'), 'miss');
+  assert('运动 done→✗：+3 被替换为 0 贡献 → 余额 0', Z.balance() === 0, Z.balance());
+  Z.toggleFixed(Z.findItem('sport'), 'miss');
+  assert('再点 ✗ 取消，余额仍 0', Z.balance() === 0, Z.balance());
+  assert('marks 已落 localStorage', !!L() && L().v === 1 && !!L().days, 'v=' + (L() && L().v));
+
+  /* B. 编辑保存后重建：喝水 ✗扣 改为 -2 */
+  Z.openEditor('editItem', 'water');
+  Z.draftPatch({ earn: { done: 1, miss: -2 } });
+  Z.saveDraft();
+  const water = Z.findItem('water');
+  assert('编辑保存 earn={done:1,miss:-2}', !!water && water.earn.done === 1 && water.earn.miss === -2, JSON.stringify(water && water.earn));
+  Z.toggleFixed(Z.findItem('water'), 'miss');
+  assert('喝水 ✗ 扣 2 → 余额 -2（允许欠币）', Z.balance() === -2, Z.balance());
+  Z.toggleFixed(Z.findItem('water'), 'miss');
+  assert('取消后余额回 0', Z.balance() === 0, Z.balance());
+
+  /* C. 固定兑换：不足拦截 */
+  const r0 = Z.state().redemptions.length;
+  Z.redeemFixed(Z.findItem('game'));
+  assert('余额 0 < 20，兑换被拦（无流水）', Z.balance() === 0 && Z.state().redemptions.length === r0);
+
+  /* D. 攒够后兑换成功 */
+  for (let i = 1; i <= 11; i++) Z.setMark(dk(i), 'read', 'done');
+  assert('补记 11 天阅读 → 余额 22', Z.balance() === 22, Z.balance());
+  assert('连续履约 = 11 天（今天未打卡）', Z.streak() === 11, Z.streak());
+  Z.setMark(dk(0), 'read', 'done');
+  assert('今天打卡后连续履约 = 12 天', Z.streak() === 12, Z.streak());
+  Z.redeemFixed(Z.findItem('game'));
+  const rs = Z.state().redemptions;
+  assert('余额 24 兑换 20 → 余额 4，流水 +1', Z.balance() === 4 && rs.length === r0 + 1, Z.balance());
+  assert('流水含名称与金额', rs[rs.length - 1].name === '打游戏' && rs[rs.length - 1].cost === 20, JSON.stringify(rs[rs.length - 1]));
+
+  /* E. 自定义打卡面板流转：新增自定义项 */
+  Z.openEditor('editItem', null);
+  Z.draftPatch({ name: '练琴', icon: '🎹', mode: 'custom' });
+  Z.saveDraft();
+  const qq = Z.state().items.find(x => x.name === '练琴');
+  assert('新增自定义打卡项成功', !!qq && qq.mode === 'custom' && qq.kind === 'earn', !!qq);
+  Z.openPanel('earn', qq, 'done');
+  assert('无历史时预填 earn.done=1', inp().value === '1', inp().value);
+  inp().value = '5'; Z.confirmPanel();
+  assert('自定义 +5 入账 → 余额 9', Z.balance() === 9 && marksOf(dk(0))[qq.id] === 5, Z.balance());
+  Z.openPanel('earn', qq, 'done');
+  assert('面板预填上次数值 5', inp().value === '5', inp().value);
+  inp().value = '0'; Z.confirmPanel();
+  assert('输入 0 = 不记录，标记清除 → 余额 4', Z.balance() === 4 && marksOf(dk(0))[qq.id] === undefined, Z.balance());
+  Z.openPanel('earn', qq, 'miss');
+  inp().value = '-2'; Z.confirmPanel();
+  assert('输入负数扣币 → 余额 2', Z.balance() === 2 && marksOf(dk(0))[qq.id] === -2, Z.balance());
+
+  /* F. 自定义兑换（买玩具） */
+  const toy = Z.findItem('toy');
+  const r1 = Z.state().redemptions.length;
+  Z.openPanel('redeem', toy);
+  assert('自定义兑换无历史预填为空', inp().value === '', JSON.stringify(inp().value));
+  inp().value = '9999'; Z.confirmPanel();
+  assert('自定义兑换 9999 不足被拦', Z.balance() === 2 && Z.state().redemptions.length === r1, Z.balance());
+  Z.openPanel('redeem', toy);
+  inp().value = '2'; Z.confirmPanel();
+  assert('自定义兑换 2 → 余额 0，流水 +1', Z.balance() === 0 && Z.state().redemptions.length === r1 + 1, Z.balance());
+
+  /* G. 编辑重建：阅读 ✓ 值 2→5，历史 12 天标记全部重算（+3 × 12 = +36） */
+  Z.openEditor('editItem', 'read');
+  Z.draftPatch({ earn: { done: 5, miss: 0 } });
+  Z.saveDraft();
+  assert('阅读改 +5 后历史重算（+3×12）→ 余额 36', Z.balance() === 36, Z.balance());
+
+  /* H. 删除自定义项：历史保留、不再计入 */
+  Z.openEditor('editItem', qq.id);
+  W.confirm = function () { return true; };
+  Z.deleteDraftForce();
+  const stillHasMark = marksOf(dk(0))[qq.id];
+  assert('删除后 items 移除', !Z.state().items.some(x => x.id === qq.id));
+  assert('删除后历史 marks 保留且不计入（-2 归零 → 余额 38）', stillHasMark === -2 && Z.balance() === 38, Z.balance());
+
+  /* I. 持久化结构 */
+  const saved = L();
+  assert('localStorage 结构 v=1', !!saved && saved.v === 1);
+  assert('items=5 days≥12 redemptions=2', saved.items.length === 5 && Object.keys(saved.days).length >= 12 && saved.redemptions.length === 2,
+    'items=' + saved.items.length + ' days=' + Object.keys(saved.days).length + ' rs=' + saved.redemptions.length);
+
+  /* J. 损坏数据静默重置 */
+  W.localStorage.setItem('zanzan.v1', '{broken json!!');
+  phase = 3;
+  frame.src = '/index.html?test=1&x=2';
+}
+function assertReset() {
+  const Z = frame.contentWindow.ZZTest;
+  assert('损坏数据静默重置：余额回 0', Z.balance() === 0, Z.balance());
+  assert('重置后恢复默认 5 个项目', Z.state().items.length === 5, Z.state().items.length);
+}
+function finish() {
+  const fails = results.filter(x => x.indexOf('FAIL') === 0).length;
+  const out = 'TOTAL=' + results.length + ' FAIL=' + fails + '\n' + results.join('\n');
+  const el = document.getElementById('results');
+  el.textContent = out;
+  el.setAttribute('data-fail', String(fails));
+  document.title = fails === 0 ? 'ZZ-ALL-PASS' : 'ZZ-HAS-FAIL';
+}
+</script>
+</body>
+</html>

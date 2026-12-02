@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>overflow probe</title></head>
+<body>
+<pre id="out">probing...</pre>
+<iframe id="app" src="/index.html?demo" style="width:360px;height:300px;border:1px solid red"></iframe>
+<script>
+document.getElementById('app').addEventListener('load', function () {
+  setTimeout(function () {
+    const w = document.getElementById('app').contentWindow;
+    const d = w.document;
+    const lines = [];
+    lines.push('docScrollW=' + d.documentElement.scrollWidth + ' clientW=' + d.documentElement.clientWidth);
+    const all = d.querySelectorAll('*');
+    for (const el of all) {
+      const r = el.getBoundingClientRect();
+      if (r.right > 361 || r.width > 361) {
+        lines.push(Math.round(r.left) + '..' + Math.round(r.right) + ' w' + Math.round(r.width) + '  ' + el.tagName + '.' + String(el.className).split(' ').join('.'));
+      }
+    }
+    document.getElementById('out').textContent = lines.slice(0, 40).join('\n') || 'NO OVERFLOW';
+  }, 300);
+});
+</script>
+</body>
+</html>

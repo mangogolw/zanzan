@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#F3FAF6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>攒攒 · 打卡攒币换奖励</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1><span class="brand-dot"></span>攒攒</h1>
+      <p>打卡攒币 · 攒够兑奖励</p>
+    </div>
+    <div class="topbar-right">
+      <div id="coinChip" class="coin-chip" role="img" aria-label="当前余额"><b id="coinNum">0</b><span id="coinIcon">🪙</span></div>
+      <button id="ledgerBtn" class="roundbtn" type="button" aria-label="账本">📒</button>
+      <button id="settingsBtn" class="roundbtn" type="button" aria-label="设置">⚙️</button>
+    </div>
+  </header>
+
+  <section class="card calendar-card" aria-label="打卡日历">
+    <div class="cal-head">
+      <div class="cal-title">
+        <h2 id="monthLabel"></h2>
+        <button id="todayBtn" class="today-mini" type="button">今天</button>
+      </div>
+      <div class="cal-nav">
+        <button id="prevM" class="navbtn" type="button" aria-label="上个月">‹</button>
+        <button id="nextM" class="navbtn" type="button" aria-label="下个月">›</button>
+      </div>
+    </div>
+    <div class="cal-week">
+      <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+    </div>
+    <div id="calGrid" class="cal-grid"></div>
+  </section>
+
+  <section class="block" aria-label="今日任务">
+    <div class="block-head">
+      <h2 id="dayLabel"></h2>
+      <span id="dayGain" class="day-gain"></span>
+    </div>
+    <div id="itemGrid" class="item-grid"></div>
+  </section>
+
+  <section class="block" aria-label="兑换奖励">
+    <div class="block-head">
+      <h2>🎁 兑换奖励</h2>
+      <span id="rewardHint" class="day-gain"></span>
+    </div>
+    <div id="rewardGrid" class="reward-grid"></div>
+  </section>
+
+  <p class="foot-hint" id="footHint"></p>
+</div>
+
+<div id="backdrop" class="backdrop" hidden></div>
+
+<!-- 数量面板：自定义打卡 / 自定义兑换 共用 -->
+<section id="panelSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="panelTitle" hidden>
+  <div class="grip"></div>
+  <h2 id="panelTitle">记录</h2>
+  <p class="panel-bal">当前余额：<b id="panelBal">0</b> <span class="coin-txt">🪙</span></p>
+  <div class="field">
+    <label for="panelAmount" id="panelLabel">本次数值</label>
+    <input id="panelAmount" type="number" inputmode="numeric" step="1">
+    <p class="hint" id="panelHint"></p>
+  </div>
+  <div class="row2">
+    <button type="button" class="done-btn" id="panelGo">确认</button>
+    <button type="button" class="danger-btn sheet-close2">取消</button>
+  </div>
+</section>
+
+<!-- 账本 -->
+<section id="ledgerSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="ledgerTitle" hidden>
+  <div class="grip"></div>
+  <h2 id="ledgerTitle">📒 攒币账本</h2>
+  <div id="ledgerBody" class="ledger-body"></div>
+  <button type="button" class="done-btn sheet-close">完成</button>
+</section>
+
+<!-- 设置 -->
+<section id="settingsSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="setTitle" hidden>
+  <div class="grip"></div>
+  <h2 id="setTitle">设置</h2>
+  <div id="settingsBody"></div>
+  <button id="settingsDoneBtn" type="button" class="done-btn sheet-close">完成</button>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<div id="fx" class="fx" aria-hidden="true"></div>
+<script src="app.js?v=1"></script>
+</body>
+</html>
