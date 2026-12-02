@@ -292,13 +292,14 @@ function renderDaySection() {
       : (typeof m === 'number' ? (m >= 0 ? ' done' : ' missed') : '');
     const doneLabel = it.mode === 'fixed' ? '✓' + fmtN(it.earn.done) : '✓';
     const missLabel = it.mode === 'fixed' ? '✗' + fmtN(it.earn.miss) : '✗';
+    const showMiss = it.mode !== 'fixed' || it.earn.miss !== 0;
     let badge = '';
     if (typeof m === 'number' && m !== 0) badge = '<span class="badge' + (m < 0 ? ' neg' : '') + '">' + fmtN(m) + '</span>';
     return '<div class="ckcell' + stateCls + '" data-id="' + it.id + '">' + badge +
       '<span class="ico">' + it.icon + '</span><span class="nm">' + esc(it.name) + '</span>' +
       '<span class="acts">' +
       '<button type="button" class="act' + (it.mode === 'fixed' && m === 'done' ? ' is-done' : '') + '" data-id="' + it.id + '" data-m="done" aria-label="' + esc(it.name) + '完成">' + doneLabel + '</button>' +
-      '<button type="button" class="act' + (it.mode === 'fixed' && m === 'miss' ? ' is-miss' : '') + '" data-id="' + it.id + '" data-m="miss" aria-label="' + esc(it.name) + '未完成">' + missLabel + '</button>' +
+      (showMiss ? '<button type="button" class="act' + (it.mode === 'fixed' && m === 'miss' ? ' is-miss' : '') + '" data-id="' + it.id + '" data-m="miss" aria-label="' + esc(it.name) + '未完成">' + missLabel + '</button>' : '') +
       '</span></div>';
   }).join('') || '<p class="grid-empty">还没有打卡项，去 ⚙️ 里添加吧</p>';
 }
@@ -471,7 +472,7 @@ function renderLedgerBody() {
 /* ---------- 设置 ---------- */
 function coinLine(it) {
   if (it.kind === 'earn') {
-    return it.mode === 'custom' ? '自定义数值' : '✓' + fmtN(it.earn.done) + ' · ✗' + fmtN(it.earn.miss);
+    return it.mode === 'custom' ? '自定义数值' : (it.earn.miss ? '✓' + fmtN(it.earn.done) + ' · ✗' + fmtN(it.earn.miss) : '✓' + fmtN(it.earn.done));
   }
   return it.mode === 'custom' ? '自定义用量' : it.spend.cost + ' ' + coinEmoji();
 }
