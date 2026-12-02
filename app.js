@@ -743,11 +743,13 @@ function makeDemoState() {
 /* ---------- 事件绑定 ---------- */
 $('#itemGrid').addEventListener('click', function (ev) {
   const btn = ev.target.closest('.act');
-  if (!btn) return;
-  const it = findItem(btn.dataset.id);
+  const cell = ev.target.closest('.ckcell');
+  if (!btn && !cell) return;
+  const el = btn || cell;
+  const it = findItem(el.dataset.id);
   if (!it || it.kind !== 'earn') return;
-  if (it.mode === 'custom') { openPanel('earn', it, btn.dataset.m); return; }
-  toggleFixed(it, btn.dataset.m === 'miss' ? 'miss' : 'done');
+  if (it.mode === 'custom') { openPanel('earn', it, btn ? btn.dataset.m : 'done'); return; }
+  toggleFixed(it, btn && btn.dataset.m === 'miss' ? 'miss' : 'done');
 });
 $('#rewardGrid').addEventListener('click', function (ev) {
   const card = ev.target.closest('.rwcard');
