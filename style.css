@@ -278,6 +278,8 @@ html[data-theme="night"] .done-btn{box-shadow:0 4px 14px rgba(143,123,255,.25)}
 .group-cap{margin:14px 0 7px;font-size:.66rem;font-weight:800;color:var(--ink-soft);letter-spacing:.1em}
 #settingsBody .group-cap:first-of-type{margin-top:4px}
 .theme-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:2px}
+.coin-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.coin-grid .ic.wide{grid-column:span 2;aspect-ratio:auto;font-size:.72rem;font-weight:800;color:var(--ink-soft)}
 .theme-card{
   padding:11px 10px;border-radius:var(--radius-md);text-align:left;
   background:var(--surface-2);border:1.5px solid var(--line);
