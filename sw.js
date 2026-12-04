@@ -1,6 +1,6 @@
 // 攒攒 PWA 离线缓存（cache-first）。仅在 localhost / https 下注册生效；
 // 页面数据本身存 localStorage，与 SW 无关。
-const CACHE = 'zanzan-v6';
+const CACHE = 'zanzan-v7';
 const ASSETS = [
   './',
   './index.html',

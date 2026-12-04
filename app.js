@@ -37,11 +37,9 @@ const CHIP_NIGHT = [
 
 /* 主题：货币 emoji 连动切换 */
 const THEMES = {
-  mint: { coin: '🪙', fx: ['🪙', '✨', '💚', '🎉', '🌿'] },
+  mint: { coin: '🥇', fx: ['🥇', '✨', '💚', '🎉', '🌿'] },
   night: { coin: '🌟', fx: ['🌟', '✨', '💜', '🎉', '⭐'] }
 };
-/* 自定义货币（金色系在前）；存 meta.coin，空 = 跟随主题默认 */
-const COIN_CHOICES = ['🥇', '🌕', '💰', '🪙', '🌟', '⭐', '💎', '🍬', '❤️', '🌿'];
 
 const DEFAULT_EARN = [
   { id: 'read', name: '阅读', icon: '📖', kind: 'earn', mode: 'fixed', earn: { done: 2, miss: 0 } },
@@ -187,7 +185,7 @@ function lastRedeemCost(id) {
 
 /* ---------- 主题 ---------- */
 function themeName() { return meta.theme === 'night' ? 'night' : 'mint'; }
-function coinEmoji() { return meta.coin || THEMES[themeName()].coin; }
+function coinEmoji() { return THEMES[themeName()].coin; }
 function chipColors() { return themeName() === 'night' ? CHIP_NIGHT : CHIP_LIGHT; }
 function applyThemeDom() {
   if (themeName() === 'night') document.documentElement.setAttribute('data-theme', 'night');
@@ -490,14 +488,9 @@ function renderSettingsBody() {
       '<span class="il-sum">' + coinLine(it) + '</span></button>';
     let h = '<p class="group-cap">外观主题</p><div class="theme-row">' +
       '<button type="button" class="theme-card' + (themeName() === 'mint' ? ' sel' : '') + '" data-act="theme" data-theme="mint">' +
-      '<span class="t-name"><span class="t-dot" style="background:#2FB98B"></span>薄荷奶油</span><span class="t-sub">🪙 金币 · 清爽日间</span></button>' +
+      '<span class="t-name"><span class="t-dot" style="background:#2FB98B"></span>薄荷奶油</span><span class="t-sub">🥇 金币 · 清爽日间</span></button>' +
       '<button type="button" class="theme-card' + (themeName() === 'night' ? ' sel' : '') + '" data-act="theme" data-theme="night">' +
       '<span class="t-name"><span class="t-dot" style="background:#8F7BFF"></span>夜空紫</span><span class="t-sub">🌟 星星 · 深色模式</span></button></div>';
-    const curCoin = meta.coin || '';
-    h += '<p class="group-cap">货币图标（默认跟随主题）</p><div class="coin-grid">' +
-      '<button type="button" class="ic wide' + (!curCoin ? ' sel' : '') + '" data-act="coin" data-coin="">默认</button>' +
-      COIN_CHOICES.map(e => '<button type="button" class="ic' + (curCoin === e ? ' sel' : '') + '" data-act="coin" data-coin="' + e + '">' + e + '</button>').join('') +
-      '</div>';
     h += '<p class="group-cap">打卡项（✓ 得币 / ✗ 扣币）</p>';
     h += earnItems.map(it => li(it, 'editItem')).join('');
     h += '<button type="button" class="item-li add" data-act="add"><span class="il-ico">＋</span><span class="il-name">添加打卡项</span></button>';
@@ -807,7 +800,6 @@ $('#settingsBody').addEventListener('click', function (ev) {
   if (!btn) return;
   const act = btn.dataset.act;
   if (act === 'theme') { setTheme(btn.dataset.theme === 'night' ? 'night' : 'mint'); }
-  else if (act === 'coin') { if (btn.dataset.coin) meta.coin = btn.dataset.coin; else delete meta.coin; persist(); renderAll(); }
   else if (act === 'editItem') openEditor('editItem', btn.dataset.id);
   else if (act === 'editReward') openEditor('editReward', btn.dataset.id);
   else if (act === 'add') openEditor('editItem', null);
